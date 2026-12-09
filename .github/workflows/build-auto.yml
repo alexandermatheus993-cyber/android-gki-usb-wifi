@@ -316,7 +316,7 @@ jobs:
             LLVM=1 CC=clang LD=ld.lld \
             KVER="5.15.189-android13-8-gbc4520c2be32-ab154"
           find . -name "*.ko" -exec ls -la {} \;
-          
+
 
       - name: Show module_layout CRC
         if: always()
