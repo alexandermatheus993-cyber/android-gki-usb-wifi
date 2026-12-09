@@ -294,7 +294,7 @@ jobs:
           export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
           make LLVM=1 ARCH=arm64 O=out -j$(nproc)
 
-                 - name: Build out-of-tree Realtek driver
+      - name: Build out-of-tree Realtek driver
         if: ${{ github.event.inputs.driver == 'rtl88xxau_oot' }}
         env:
           OOT_REPO: ${{ github.event.inputs.oot_repo }}
