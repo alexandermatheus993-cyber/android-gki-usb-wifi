@@ -288,12 +288,6 @@ jobs:
           sudo swapon /mnt/swapfile
           free -h
 
-      - name: Build in-tree modules
-        working-directory: ks
-        run: |
-          export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
-          make LLVM=1 ARCH=arm64 O=out -j$(nproc)
-
       - name: Build out-of-tree Realtek driver
         if: ${{ github.event.inputs.driver == 'rtl88xxau_oot' }}
         env:
@@ -308,7 +302,7 @@ jobs:
           sed -i 's/CONFIG_PLATFORM_ARM64_RPI = n/CONFIG_PLATFORM_ARM64_RPI = y/g' Makefile
           sed -i 's/CONFIG_IOCTL_CFG80211 = n/CONFIG_IOCTL_CFG80211 = y/g' Makefile
           sed -i 's/CONFIG_RTW_USE_CFG80211_STA_EVENT = n/CONFIG_RTW_USE_CFG80211_STA_EVENT = y/g' Makefile
-          echo "EXTRA_CFLAGS += -DCONFIG_CONCURRENT_MODE=0 -DCONFIG_WIRELESS_EXT=0" >> Makefile
+          echo "EXTRA_CFLAGS += -UCONFIG_WIRELESS_EXT -DCONFIG_CONCURRENT_MODE=0 -Wno-error" >> Makefile
           sed -i 's/#define UTS_RELEASE.*/#define UTS_RELEASE "5.15.189-android13-8-gbc4520c2be32-ab154"/' "$GITHUB_WORKSPACE/ks/out/include/generated/utsrelease.h"
           make -j$(nproc) \
             KSRC="$GITHUB_WORKSPACE/ks/out" \
@@ -316,6 +310,7 @@ jobs:
             LLVM=1 CC=clang LD=ld.lld \
             KVER="5.15.189-android13-8-gbc4520c2be32-ab154"
           find . -name "*.ko" -exec ls -la {} \;
+          
 
 
       - name: Show module_layout CRC
