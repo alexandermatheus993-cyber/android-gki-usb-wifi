@@ -287,7 +287,7 @@ jobs:
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
           free -h
-
+     
       - name: Build out-of-tree Realtek driver
         if: ${{ github.event.inputs.driver == 'rtl88xxau_oot' }}
         env:
@@ -295,6 +295,12 @@ jobs:
           OOT_BRANCH: ${{ github.event.inputs.oot_branch }}
         run: |
           export PATH=$GITHUB_WORKSPACE/clang/bin:$PATH
+          cd "$GITHUB_WORKSPACE/ks"
+          ./scripts/config --file out/.config -d WIRELESS_EXT -d CFG80211_WEXT -d WEXT_CORE -d WEXT_PROC
+          make LLVM=1 ARCH=arm64 O=out olddefconfig modules_prepare
+          sed -i 's/CONFIG_WIRELESS_EXT/CONFIG_WIRELESS_EXT_DISABLED/g' out/include/generated/autoconf.h
+          sed -i 's/#define UTS_RELEASE.*/#define UTS_RELEASE "5.15.189-android13-8-gbc4520c2be32-ab154"/' out/include/generated/utsrelease.h
+          cd "$GITHUB_WORKSPACE"
           git clone --depth 1 -b "$OOT_BRANCH" "$OOT_REPO" oot || \
           git clone --depth 1 "$OOT_REPO" oot
           cd oot
@@ -302,16 +308,15 @@ jobs:
           sed -i 's/CONFIG_PLATFORM_ARM64_RPI = n/CONFIG_PLATFORM_ARM64_RPI = y/g' Makefile
           sed -i 's/CONFIG_IOCTL_CFG80211 = n/CONFIG_IOCTL_CFG80211 = y/g' Makefile
           sed -i 's/CONFIG_RTW_USE_CFG80211_STA_EVENT = n/CONFIG_RTW_USE_CFG80211_STA_EVENT = y/g' Makefile
-          echo "EXTRA_CFLAGS += -UCONFIG_WIRELESS_EXT -DCONFIG_CONCURRENT_MODE=0 -Wno-error" >> Makefile
-          sed -i 's/#define UTS_RELEASE.*/#define UTS_RELEASE "5.15.189-android13-8-gbc4520c2be32-ab154"/' "$GITHUB_WORKSPACE/ks/out/include/generated/utsrelease.h"
+          echo "EXTRA_CFLAGS += -DCONFIG_CONCURRENT_MODE=0 -Wno-error" >> Makefile
           make -j$(nproc) \
             KSRC="$GITHUB_WORKSPACE/ks/out" \
             ARCH=arm64 \
             LLVM=1 CC=clang LD=ld.lld \
             KVER="5.15.189-android13-8-gbc4520c2be32-ab154"
           find . -name "*.ko" -exec ls -la {} \;
-          
 
+      
 
       - name: Show module_layout CRC
         if: always()
